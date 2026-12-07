@@ -23,6 +23,7 @@ import com.google.common.base.Objects;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import dev.architectury.impl.RegistryLookup;
 import dev.architectury.platform.hooks.EventBusesHooks;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrarBuilder;
@@ -33,7 +34,6 @@ import dev.architectury.registry.registries.options.RegistrarOption;
 import dev.architectury.registry.registries.options.StandardRegistrarOption;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.neoforged.bus.api.EventPriority;
@@ -113,7 +113,10 @@ public class RegistrarManagerImpl {
         
         @Override
         public <T> Registrar<T> get(ResourceKey<Registry<T>> registryKey) {
-            Registry<T> registry = (Registry<T>) BuiltInRegistries.REGISTRY.getValue(registryKey.identifier());
+            if (RegistryLookup.isClientRegistry(registryKey)) {
+                return get(RegistryLookup.findOrThrow(registryKey));
+            }
+            Registry<T> registry = RegistryLookup.find(registryKey);
             if (registry != null) {
                 return get(registry);
             }
@@ -168,7 +171,7 @@ public class RegistrarManagerImpl {
                     Registrar<?> archRegistry = get(event.getRegistry());
                     
                     for (Map.Entry<ResourceKey<Registry<?>>, Consumer<Registrar<?>>> entry : listeners.entries()) {
-                        if (entry.getKey().identifier().equals(resourceKey.identifier())) {
+                        if (entry.getKey().equals(resourceKey)) {
                             entry.getValue().accept(archRegistry);
                         }
                     }
@@ -297,6 +300,11 @@ public class RegistrarManagerImpl {
                 @Override
                 public Identifier getRegistryId() {
                     return delegate.key().identifier();
+                }
+                
+                @Override
+                public ResourceKey<Registry<E>> getRegistryKey() {
+                    return (ResourceKey<Registry<E>>) (ResourceKey<?>) delegate.key();
                 }
                 
                 @Override

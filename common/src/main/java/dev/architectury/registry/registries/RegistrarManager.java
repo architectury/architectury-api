@@ -19,9 +19,9 @@
 
 package dev.architectury.registry.registries;
 
+import dev.architectury.impl.RegistryLookup;
 import dev.architectury.injectables.annotations.ExpectPlatform;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.ApiStatus;
@@ -79,7 +79,7 @@ public final class RegistrarManager {
     public static <T> Identifier getId(T object, @Nullable ResourceKey<Registry<T>> fallback) {
         if (fallback == null)
             return null;
-        Registry<T> registry = (Registry<T>) BuiltInRegistries.REGISTRY.getValue(fallback.identifier());
+        Registry<T> registry = RegistryLookup.find(fallback);
         if (registry == null)
             return null;
         return registry.getKey(object);
