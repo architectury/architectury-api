@@ -101,11 +101,9 @@ public interface ClientLevelRenderEvent {
      */
     Event<TranslucentStage> AFTER_TRANSLUCENT_BLOCKS = EventFactory.createLoop();
     /**
-     * Invoked at the end of the main render pass, just before it is closed.
+     * Invoked at the end of the main render pass, after translucent terrain, features and particles have been drawn.
      *
-     * <p>When improved transparency is disabled, this runs after translucent terrain, features and particles, clouds,
-     * weather and the world border have been drawn. When it is enabled, those are drawn after this event, in the
-     * order-independent transparency stages.
+     * <p>Only invoked when improved transparency is disabled.
      *
      * <p>Equivalent to NeoForge's {@code RenderLevelStageEvent.AfterTranslucentParticles} and Fabric's
      * {@code LevelRenderEvents.END_MAIN}.

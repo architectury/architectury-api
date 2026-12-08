@@ -19,19 +19,19 @@
 
 package dev.architectury.registry.client.gui.neoforge;
 
-import dev.architectury.platform.hooks.EventBusesHooks;
 import dev.architectury.registry.client.gui.MenuScreenRegistry.ScreenFactory;
-import dev.architectury.utils.ArchitecturyConstants;
+import dev.architectury.registry.client.neoforge.ClientRegistryEntries;
+import net.minecraft.client.core.registries.ClientRegistries;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 
 public class MenuScreenRegistryImpl {
     public static <H extends AbstractContainerMenu, S extends Screen & MenuAccess<H>> void registerScreenFactory(MenuType<? extends H> type, ScreenFactory<H, S> factory) {
-        EventBusesHooks.whenAvailable(ArchitecturyConstants.MOD_ID, bus -> {
-            bus.addListener(RegisterMenuScreensEvent.class, event -> event.register(type, factory::create));
-        });
+        ClientRegistryEntries.register(ClientRegistries.MENU_SCREEN, () -> BuiltInRegistries.MENU.getKey(type),
+                () -> (MenuScreens.ScreenConstructor<H, S>) factory::create);
     }
 }

@@ -39,6 +39,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 
 /**
@@ -104,7 +105,10 @@ public final class EventHandlerClientImpl {
                 ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(new LevelTranslucentContextImpl(context)));
         LevelRenderEvents.AFTER_TRANSLUCENT_TERRAIN.register(context ->
                 ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(new LevelTranslucentContextImpl(context)));
-        LevelRenderEvents.END_MAIN.register(context ->
-                ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelRenderPassContextImpl(context)));
+        LevelRenderEvents.END_MAIN.register(context -> {
+            if (!Minecraft.getInstance().gameRenderer.useImprovedTransparency()) {
+                ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelRenderPassContextImpl(context));
+            }
+        });
     }
 }

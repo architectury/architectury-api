@@ -19,7 +19,7 @@
 
 package dev.architectury.hooks.client.fluid.neoforge;
 
-import dev.architectury.core.fluid.neoforge.imitator.ArchitecturyFluidAttributesForge;
+import dev.architectury.core.fluid.neoforge.imitator.ArchitecturyFlowingFluid;
 import dev.architectury.fluid.FluidStack;
 import dev.architectury.hooks.fluid.neoforge.FluidStackHooksForge;
 import net.minecraft.client.Minecraft;
@@ -95,7 +95,7 @@ public class ClientFluidStackHooksImpl {
     
     @Nullable
     private static Identifier sourceTexture(Fluid fluid, @Nullable FluidState state, @Nullable BlockAndTintGetter getter, @Nullable BlockPos pos) {
-        if (fluid.getFluidType() instanceof ArchitecturyFluidAttributesForge archType) {
+        if (fluid instanceof ArchitecturyFlowingFluid archType) {
             return state != null ? archType.getAttributes().getSourceTexture(state, getter, pos) : archType.getAttributes().getSourceTexture();
         }
         return null;
@@ -103,14 +103,14 @@ public class ClientFluidStackHooksImpl {
     
     @Nullable
     private static Identifier flowingTexture(Fluid fluid, @Nullable FluidState state, @Nullable BlockAndTintGetter getter, @Nullable BlockPos pos) {
-        if (fluid.getFluidType() instanceof ArchitecturyFluidAttributesForge archType) {
+        if (fluid instanceof ArchitecturyFlowingFluid archType) {
             return state != null ? archType.getAttributes().getFlowingTexture(state, getter, pos) : archType.getAttributes().getFlowingTexture();
         }
         return null;
     }
     
     private static int color(Fluid fluid, @Nullable FluidState state, @Nullable BlockAndTintGetter getter, @Nullable BlockPos pos, @Nullable FluidStack stack) {
-        if (fluid.getFluidType() instanceof ArchitecturyFluidAttributesForge archType) {
+        if (fluid instanceof ArchitecturyFlowingFluid archType) {
             return state != null ? archType.getAttributes().getColor(state, getter, pos) : archType.getAttributes().getColor();
         }
         

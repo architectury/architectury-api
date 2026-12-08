@@ -19,17 +19,19 @@
 
 package dev.architectury.event.neoforge;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.commands.RenderPass;
 import dev.architectury.event.events.client.ClientLevelRenderEvent;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
-final class LevelStageContextImpl implements ClientLevelRenderEvent.StageContext {
+class LevelStageContextImpl implements ClientLevelRenderEvent.StageContext {
     private final RenderLevelStageEvent event;
+    private final RenderPass renderPass;
 
-    LevelStageContextImpl(RenderLevelStageEvent event) {
+    LevelStageContextImpl(RenderLevelStageEvent event, RenderPass renderPass) {
         this.event = event;
+        this.renderPass = renderPass;
     }
 
     @Override
@@ -43,7 +45,7 @@ final class LevelStageContextImpl implements ClientLevelRenderEvent.StageContext
     }
 
     @Override
-    public PoseStack poseStack() {
-        return event.getPoseStack();
+    public RenderPass renderPass() {
+        return renderPass;
     }
 }

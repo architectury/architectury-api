@@ -21,25 +21,15 @@ package dev.architectury.mixin.neoforge;
 
 import dev.architectury.event.events.client.ClientTickEvent;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.storage.WritableLevelData;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientLevel.class)
-public abstract class MixinClientLevel extends Level {
-    protected MixinClientLevel(WritableLevelData arg, ResourceKey<Level> arg2, RegistryAccess arg3, Holder<DimensionType> arg4, boolean bl, boolean bl2, long l, int i) {
-        super(arg, arg2, arg3, arg4, bl, bl2, l, i);
-    }
-    
+public class MixinClientLevel {
     @Inject(method = "tickEntities", at = @At("HEAD"))
     private void tickEntities(CallbackInfo ci) {
         ProfilerFiller profiler = Profiler.get();

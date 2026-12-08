@@ -62,10 +62,6 @@ public class SimpleArchitecturyFluidAttributes implements ArchitecturyFluidAttri
     private Identifier overlayTexture;
     private int color = 0xffffff;
     private int luminosity = 0;
-    private int density = 1000;
-    private int temperature = 300;
-    private int viscosity = 1000;
-    private boolean lighterThanAir = false;
     private Rarity rarity = Rarity.COMMON;
     @Nullable
     private SoundEvent fillSound = SoundEvents.BUCKET_FILL;
@@ -235,38 +231,6 @@ public class SimpleArchitecturyFluidAttributes implements ArchitecturyFluidAttri
     }
     
     /**
-     * @see ArchitecturyFluidAttributes#getDensity(FluidStack, BlockAndLightGetter, BlockPos)
-     */
-    public SimpleArchitecturyFluidAttributes density(int density) {
-        this.density = density;
-        return this;
-    }
-    
-    /**
-     * @see ArchitecturyFluidAttributes#getTemperature(FluidStack, BlockAndLightGetter, BlockPos)
-     */
-    public SimpleArchitecturyFluidAttributes temperature(int temperature) {
-        this.temperature = temperature;
-        return this;
-    }
-    
-    /**
-     * @see ArchitecturyFluidAttributes#getViscosity(FluidStack, BlockAndLightGetter, BlockPos)
-     */
-    public SimpleArchitecturyFluidAttributes viscosity(int viscosity) {
-        this.viscosity = viscosity;
-        return this;
-    }
-    
-    /**
-     * @see ArchitecturyFluidAttributes#isLighterThanAir(FluidStack, BlockAndLightGetter, BlockPos)
-     */
-    public SimpleArchitecturyFluidAttributes lighterThanAir(boolean lighterThanAir) {
-        this.lighterThanAir = lighterThanAir;
-        return this;
-    }
-    
-    /**
      * @see ArchitecturyFluidAttributes#getRarity(FluidStack, BlockAndLightGetter, BlockPos)
      */
     public SimpleArchitecturyFluidAttributes rarity(Rarity rarity) {
@@ -376,26 +340,6 @@ public class SimpleArchitecturyFluidAttributes implements ArchitecturyFluidAttri
     @Override
     public int getLuminosity(@Nullable FluidStack stack, @Nullable BlockAndLightGetter level, @Nullable BlockPos pos) {
         return luminosity;
-    }
-    
-    @Override
-    public int getDensity(@Nullable FluidStack stack, @Nullable BlockAndLightGetter level, @Nullable BlockPos pos) {
-        return density;
-    }
-    
-    @Override
-    public int getTemperature(@Nullable FluidStack stack, @Nullable BlockAndLightGetter level, @Nullable BlockPos pos) {
-        return temperature;
-    }
-    
-    @Override
-    public int getViscosity(@Nullable FluidStack stack, @Nullable BlockAndLightGetter level, @Nullable BlockPos pos) {
-        return viscosity;
-    }
-    
-    @Override
-    public boolean isLighterThanAir(@Nullable FluidStack stack, @Nullable BlockAndLightGetter level, @Nullable BlockPos pos) {
-        return lighterThanAir;
     }
     
     @Override

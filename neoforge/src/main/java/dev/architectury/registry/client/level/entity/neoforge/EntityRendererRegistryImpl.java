@@ -19,35 +19,17 @@
 
 package dev.architectury.registry.client.level.entity.neoforge;
 
-import dev.architectury.platform.hooks.EventBusesHooks;
-import dev.architectury.utils.ArchitecturyConstants;
+import dev.architectury.registry.client.neoforge.ClientRegistryEntries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public class EntityRendererRegistryImpl {
-    private static final Map<Supplier<EntityType<?>>, EntityRendererProvider<?>> RENDERERS = new ConcurrentHashMap<>();
-    
     public static <T extends Entity> void register(Supplier<? extends EntityType<? extends T>> type, EntityRendererProvider<T> factory) {
-        RENDERERS.put((Supplier<EntityType<?>>) (Supplier<? extends EntityType<?>>) type, factory);
-    }
-    
-    static {
-        EventBusesHooks.whenAvailable(ArchitecturyConstants.MOD_ID, bus -> {
-            bus.register(EntityRendererRegistryImpl.class);
-        });
-    }
-    
-    @SubscribeEvent
-    public static void event(EntityRenderersEvent.RegisterRenderers event) {
-        for (Map.Entry<Supplier<EntityType<?>>, EntityRendererProvider<?>> entry : RENDERERS.entrySet()) {
-            event.registerEntityRenderer(entry.getKey().get(), (EntityRendererProvider<Entity>) entry.getValue());
-        }
+        ClientRegistryEntries.register(ClientRegistries.ENTITY_RENDERER, () -> BuiltInRegistries.ENTITY_TYPE.getKey(type.get()), () -> factory);
     }
 }

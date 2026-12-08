@@ -41,7 +41,8 @@ public class ScreenHooksImpl {
     }
     
     public static <T extends Renderable> T addRenderableOnly(Screen screen, T listener) {
-        return screen.addRenderableOnly(listener);
+        screen.renderables.add(listener);
+        return listener;
     }
     
     public static <T extends GuiEventListener & NarratableEntry> T addWidget(Screen screen, T listener) {

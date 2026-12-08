@@ -28,7 +28,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
@@ -110,59 +109,4 @@ public class FluidStackHooks {
         throw new AssertionError();
     }
     
-    /**
-     * Returns the temperature of the fluid.
-     * The temperature is in kelvin, for example, 300 kelvin is equal to room temperature.
-     *
-     * @param fluid the fluid
-     * @param level the level, can be {@code null}
-     * @param pos   the block position, can be {@code null}
-     * @return the temperature of the fluid
-     */
-    @ExpectPlatform
-    public static int getTemperature(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        throw new AssertionError();
-    }
-    
-    /**
-     * Returns the temperature of the fluid.
-     * The temperature is in kelvin, for example, 300 kelvin is equal to room temperature.
-     *
-     * @param fluid the fluid
-     * @param level the level, can be {@code null}
-     * @param pos   the block position, can be {@code null}
-     * @return the temperature of the fluid
-     */
-    @ExpectPlatform
-    public static int getTemperature(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        throw new AssertionError();
-    }
-    
-    /**
-     * Returns the viscosity of the fluid. A lower viscosity means that the fluid will flow faster.
-     * The default value is 1000 for water.
-     *
-     * @param fluid the fluid
-     * @param level the level, can be {@code null}
-     * @param pos   the block position, can be {@code null}
-     * @return the viscosity of the fluid
-     */
-    @ExpectPlatform
-    public static int getViscosity(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        throw new AssertionError();
-    }
-    
-    /**
-     * Returns the viscosity of the fluid. A lower viscosity means that the fluid will flow faster.
-     * The default value is 1000 for water.
-     *
-     * @param fluid the fluid
-     * @param level the level, can be {@code null}
-     * @param pos   the block position, can be {@code null}
-     * @return the viscosity of the fluid
-     */
-    @ExpectPlatform
-    public static int getViscosity(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        throw new AssertionError();
-    }
 }

@@ -64,7 +64,7 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventRenderGameOverlayEvent(RenderGuiEvent.Post event) {
-        ClientGuiEvent.RENDER_HUD.invoker().renderHud(event.getGuiGraphics(), event.getPartialTick());
+        ClientGuiEvent.RENDER_HUD.invoker().renderHud(event.getGuiGraphics(), event.getGuiGraphics().deltaTracker());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -145,19 +145,19 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Pre event) {
-        if (ClientGuiEvent.RENDER_PRE.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick()).isFalse()) {
+        if (ClientGuiEvent.RENDER_PRE.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks()).isFalse()) {
             event.setCanceled(true);
         }
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Post event) {
-        ClientGuiEvent.RENDER_POST.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+        ClientGuiEvent.RENDER_POST.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Background event) {
-        ClientGuiEvent.RENDER_BACKGROUND.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+        ClientGuiEvent.RENDER_BACKGROUND.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -319,7 +319,7 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterOpaqueBlocks event) {
-        ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -329,22 +329,29 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterOpaqueFeatures event) {
-        ClientLevelRenderEvent.AFTER_OPAQUE_FEATURES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_OPAQUE_FEATURES.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentFeatures event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(new LevelTranslucentContextImpl(event, event.getRenderPass(), null));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentBlocks event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(new LevelTranslucentContextImpl(event, event.getRenderPass(), null));
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(RenderLevelStageEvent.OitTranslucent event) {
+        LevelTranslucentContextImpl context = new LevelTranslucentContextImpl(event, event.getRenderPass(), event.getOitStage());
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(context);
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(context);
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentParticles event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)

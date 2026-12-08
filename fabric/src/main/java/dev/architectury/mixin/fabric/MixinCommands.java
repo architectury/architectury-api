@@ -22,9 +22,6 @@ package dev.architectury.mixin.fabric;
 import com.google.common.base.Throwables;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.brigadier.ParseResults;
-import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ContextChain;
 import dev.architectury.event.events.common.CommandPerformEvent;
 import net.minecraft.commands.CommandSourceStack;
@@ -33,25 +30,12 @@ import net.minecraft.commands.ParseBox;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
-import java.util.Map;
-
 @Mixin(Commands.class)
 public class MixinCommands {
-    /**
-     * Since 26.4, commands are parsed against a detached {@link net.minecraft.commands.ParseContext}
-     * instead of the {@link CommandSourceStack}. To keep {@link CommandPerformEvent} behaving as before,
-     * listeners get a copy of the parse results whose source is the actual command sender.
-     */
-    @SuppressWarnings({"unchecked", "rawtypes"})
     @WrapOperation(method = "finishParsing",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/ParseBox$Result;unpack()Lcom/mojang/brigadier/context/ContextChain;"))
-    private static ContextChain<CommandSourceStack> finishParsing(ParseBox.Result command, Operation<ContextChain<CommandSourceStack>> original,
-                                                                  @Local(argsOnly = true) CommandSourceStack sender) {
-        ParseResults<?> parsed = command.parseResults;
-        CommandContextBuilder<CommandSourceStack> context = ((CommandContextBuilder) parsed.getContext().copy()).withSource(sender);
-        ParseResults<CommandSourceStack> results = new ParseResults<>(context, parsed.getReader(), (Map) parsed.getExceptions());
-        
-        var event = new CommandPerformEvent(results, null);
+    private static ContextChain<CommandSourceStack> finishParsing(ParseBox.Result command, Operation<ContextChain<CommandSourceStack>> original) {
+        var event = new CommandPerformEvent(command, null);
         if (CommandPerformEvent.EVENT.invoker().act(event).isPresent()) {
             if (event.getThrowable() != null) {
                 Throwables.throwIfUnchecked(event.getThrowable());
@@ -59,10 +43,6 @@ public class MixinCommands {
             return null;
         }
         
-        if (event.getResults() != results) {
-            command = new ParseBox.Result(command.commandString(), (ParseResults) event.getResults());
-        }
-        
-        return original.call(command);
+        return original.call(event.getResults());
     }
 }

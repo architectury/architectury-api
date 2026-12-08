@@ -72,12 +72,12 @@ public class DebugEvents {
             return EventResult.interruptTrue();
         });
         CommandPerformEvent.EVENT.register(event -> {
-            if (event.getResults().getReader().getString().startsWith("help")) {
+            if (event.getResults().commandString().startsWith("help")) {
                 TestMod.SINK.accept("Cancelling help command as a test!");
                 return EventResult.interruptFalse();
             }
             
-            TestMod.SINK.accept("Server command performed: " + event.getResults().getReader().getString());
+            TestMod.SINK.accept("Server command performed: " + event.getResults().commandString());
             return EventResult.pass();
         });
         CommandRegistrationEvent.EVENT.register((dispatcher, registry, selection) -> {

@@ -107,7 +107,13 @@ subprojects {
 
     repositories {
         maven { url "https://maven.neoforged.net/releases/" }
-        if (rootProject.neoforge_pr != "") {
+        if (rootProject.neoforge_pr == "local") {
+            mavenLocal {
+                content {
+                    includeModule("net.neoforged", "neoforge")
+                }
+            }
+        } else if (rootProject.neoforge_pr != "") {
             maven {
                 url "https://prmaven.neoforged.net/NeoForge/pr$rootProject.neoforge_pr"
                 content {
