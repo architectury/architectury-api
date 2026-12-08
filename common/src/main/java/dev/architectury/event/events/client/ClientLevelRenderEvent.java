@@ -23,6 +23,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
 import dev.architectury.event.Event;
 import dev.architectury.event.EventFactory;
+import dev.architectury.event.EventResult;
 import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -30,6 +31,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,14 +52,18 @@ import org.jetbrains.annotations.Nullable;
  * </ol>
  *
  * <p>Only the positions that both NeoForge and Fabric fire at are exposed here. Loader-specific stages, such as
- * Fabric's {@code START_MAIN}, {@code BEFORE_GIZMOS}, {@code BEFORE_TRANSLUCENT_TERRAIN} and block outline events,
- * have no counterpart on the other loader and are not mirrored; use the loader's own event for those.
+ * Fabric's {@code START_MAIN}, {@code BEFORE_GIZMOS} and {@code BEFORE_TRANSLUCENT_TERRAIN}, have no counterpart on
+ * the other loader and are not mirrored; use the loader's own event for those.
  */
 public interface ClientLevelRenderEvent {
     /**
      * @see Extraction#extract(ExtractionContext)
      */
     Event<Extraction> END_EXTRACTION = EventFactory.createLoop();
+    /**
+     * @see BlockOutline#extractBlockOutline(ExtractionContext, BlockHitResult, BlockState)
+     */
+    Event<BlockOutline> BLOCK_OUTLINE = EventFactory.createEventResult();
     /**
      * @see Submit#collectSubmits(SubmitContext)
      */
@@ -123,6 +130,23 @@ public interface ClientLevelRenderEvent {
          * @param context The extraction context for this frame.
          */
         void extract(ExtractionContext context);
+    }
+
+    interface BlockOutline {
+        /**
+         * Invoked during the extraction phase when the outline of the block the crosshair points at is about to be
+         * extracted for drawing. Cancel it to hide the vanilla outline, for example to draw your own in a later phase.
+         *
+         * <p>Equivalent to NeoForge's {@code ExtractBlockOutlineRenderStateEvent} and Fabric's
+         * {@code LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION}.
+         *
+         * @param context   The extraction context for this frame.
+         * @param hitResult The hit result of the block the crosshair points at.
+         * @param state     The state of that block.
+         * @return A {@link EventResult} determining the outcome of the event. An interrupted false result hides the
+         * vanilla block outline.
+         */
+        EventResult extractBlockOutline(ExtractionContext context, BlockHitResult hitResult, BlockState state);
     }
 
     interface Submit {

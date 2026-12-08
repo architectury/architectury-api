@@ -26,6 +26,7 @@ import dev.architectury.impl.fabric.ChatComponentImpl;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.EntitySleepEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.entity.event.v1.effect.ServerMobEffectEvents;
@@ -42,11 +43,14 @@ import net.fabricmc.fabric.api.event.player.ItemEvents;
 import net.fabricmc.fabric.api.event.player.PlayerPickItemEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.item.v1.ItemClickBehaviorCallback;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.message.v1.ServerMessageDecoratorEvent;
 import net.fabricmc.fabric.api.message.v1.ServerMessageEvents;
 import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.loot.LootTable;
 import org.jetbrains.annotations.Nullable;
@@ -121,6 +125,20 @@ public class EventHandlerImpl {
 
         ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamageTaken, damageTaken, blocked) ->
                 EntityEvent.LIVING_DAMAGE_POST.invoker().damage(entity, source, baseDamageTaken, damageTaken, blocked));
+        ServerLivingEntityEvents.MOB_CONVERSION.register((previous, converted, conversionParams) ->
+                EntityEvent.LIVING_CONVERSION.invoker().convert(previous, converted));
+
+        EntitySleepEvents.ALLOW_SLEEPING.register((player, sleepingPos) -> {
+            if (!(player instanceof ServerPlayer serverPlayer)) return null;
+            CompoundEventResult<Player.BedSleepingProblem> result = PlayerEvent.ALLOW_SLEEPING.invoker().allowSleeping(serverPlayer, sleepingPos);
+            return result.isFalse() ? result.object() : null;
+        });
+
+        ItemClickBehaviorCallback.EVENT.register((hoveredItem, hoveredSlot, itemHeldByCursor, slotHeldByCursor, clickAction, player) -> {
+            EventResult result = PlayerEvent.ITEM_STACKED_ON_OTHER.invoker().stackedOnOther(player, itemHeldByCursor, hoveredItem, hoveredSlot, clickAction, slotHeldByCursor);
+            if (!result.interruptsFurtherEvaluation()) return net.fabricmc.fabric.api.util.EventResult.PASS;
+            return result.isFalse() ? net.fabricmc.fabric.api.util.EventResult.DENY : net.fabricmc.fabric.api.util.EventResult.ALLOW;
+        });
 
         ServerMobEffectEvents.ALLOW_ADD.register((effectInstance, entity, ctx) ->
                 !MobEffectEvent.ALLOW_ADD.invoker().allowAdd(entity, effectInstance).isFalse());

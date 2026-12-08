@@ -212,6 +212,17 @@ public class DebugEvents {
             TestMod.SINK.accept(entity + (mounting ? " mounts " : " dismounts ") + vehicle + logSide(entity.level()));
             return EventResult.pass();
         });
+        EntityEvent.LIVING_CONVERSION.register((entity, converted) -> {
+            TestMod.SINK.accept(entity + " converted into " + converted + logSide(converted.level()));
+        });
+        PlayerEvent.ALLOW_SLEEPING.register((player, pos) -> {
+            TestMod.SINK.accept(player.getScoreboardName() + " tries to sleep at " + toShortString(pos));
+            return CompoundEventResult.pass();
+        });
+        PlayerEvent.ITEM_STACKED_ON_OTHER.register((player, carried, stackedOn, slot, clickAction, carriedSlotAccess) -> {
+            TestMod.SINK.accept(player.getScoreboardName() + " clicks " + stackedOn + " with " + carried + " (" + clickAction + ")" + logSide(player.level()));
+            return EventResult.pass();
+        });
         BlockEvent.PISTON_PRE.register((level, pos, direction, extending) -> {
             TestMod.SINK.accept("Piston at %s is about to %s facing %s%s", toShortString(pos), extending ? "extend" : "retract", direction, logSide(level));
             return EventResult.pass();

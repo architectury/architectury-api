@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityRenderLayerRegistrationCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelExtractionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
@@ -40,7 +41,9 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * The client half of {@link EventHandlerImpl}, kept in its own class on purpose.
@@ -95,6 +98,15 @@ public final class EventHandlerClientImpl {
 
         LevelExtractionEvents.END_EXTRACTION.register(context ->
                 ClientLevelRenderEvent.END_EXTRACTION.invoker().extract(new LevelExtractionContextImpl(context)));
+        LevelExtractionEvents.AFTER_BLOCK_OUTLINE_EXTRACTION.register((context, hitResult) -> {
+            LevelRenderState levelState = context.levelState();
+            if (levelState.blockOutlineRenderState != null && hitResult instanceof BlockHitResult blockHitResult) {
+                if (ClientLevelRenderEvent.BLOCK_OUTLINE.invoker().extractBlockOutline(new LevelExtractionContextImpl(context), blockHitResult,
+                        context.level().getBlockState(blockHitResult.getBlockPos())).isFalse()) {
+                    levelState.blockOutlineRenderState = null;
+                }
+            }
+        });
         LevelRenderEvents.COLLECT_SUBMITS.register(context ->
                 ClientLevelRenderEvent.COLLECT_SUBMITS.invoker().collectSubmits(new LevelSubmitContextImpl(context)));
         LevelRenderEvents.AFTER_OPAQUE_TERRAIN.register(context ->
@@ -110,5 +122,8 @@ public final class EventHandlerClientImpl {
                 ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelRenderPassContextImpl(context));
             }
         });
+
+        LivingEntityRenderLayerRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) ->
+                ClientEntityRendererEvent.ADD_LAYERS.invoker().addLayers(entityType, entityRenderer, registrationHelper::register, context));
     }
 }

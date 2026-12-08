@@ -49,6 +49,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.CommandEvent;
+import net.neoforged.neoforge.event.ItemStackedOnOtherEvent;
 import net.neoforged.neoforge.event.LootTableLoadEvent;
 import net.neoforged.neoforge.event.OnDatapackSyncEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
@@ -60,6 +61,7 @@ import net.neoforged.neoforge.event.entity.EntityMountEvent;
 import net.neoforged.neoforge.event.entity.item.ItemTossEvent;
 import net.neoforged.neoforge.event.entity.living.AnimalTameEvent;
 import net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent;
+import net.neoforged.neoforge.event.entity.living.LivingConversionEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
@@ -268,6 +270,29 @@ public class EventHandlerImplCommon {
         EntityEvent.REMOVE.invoker().remove(event.getEntity(), event.getLevel());
     }
 
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(LivingConversionEvent.Post event) {
+        EntityEvent.LIVING_CONVERSION.invoker().convert(event.getEntity(), event.getOutcome());
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(CanPlayerSleepEvent event) {
+        if (event.getProblem() != null) return;
+        CompoundEventResult<Player.BedSleepingProblem> result = PlayerEvent.ALLOW_SLEEPING.invoker().allowSleeping(event.getEntity(), event.getPos());
+        if (result.isFalse()) {
+            event.setProblem(result.object());
+        }
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(ItemStackedOnOtherEvent event) {
+        EventResult result = PlayerEvent.ITEM_STACKED_ON_OTHER.invoker().stackedOnOther(event.getPlayer(), event.getCarriedItem(), event.getStackedOnItem(),
+                event.getSlot(), event.getClickAction(), event.getCarriedSlotAccess());
+        if (result.interruptsFurtherEvaluation()) {
+            event.cancelWithResult(result.isFalse());
+        }
+    }
+    
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(LivingEquipmentChangeEvent event) {
         EntityEvent.EQUIPMENT_CHANGE.invoker().change(event.getEntity(), event.getSlot(), event.getFrom(), event.getTo());

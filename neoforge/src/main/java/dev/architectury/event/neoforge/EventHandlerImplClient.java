@@ -30,8 +30,17 @@ import dev.architectury.impl.TooltipEventPositionContextImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -318,6 +327,13 @@ public class EventHandlerImplClient {
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(ExtractBlockOutlineRenderStateEvent event) {
+        if (ClientLevelRenderEvent.BLOCK_OUTLINE.invoker().extractBlockOutline(new BlockOutlineExtractionContextImpl(event), event.getHitResult(), event.getBlockState()).isFalse()) {
+            event.setCanceled(true);
+        }
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterOpaqueBlocks event) {
         ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
@@ -352,6 +368,37 @@ public class EventHandlerImplClient {
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentParticles event) {
         ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SuppressWarnings("unchecked")
+    public static void event(EntityRenderersEvent.AddLayers event) {
+        for (EntityType<?> entityType : event.getEntityTypes()) {
+            EntityRenderer<?, ?> renderer = event.getRenderer(entityType);
+            if (renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer) {
+                addLayers((EntityType<? extends LivingEntity>) entityType, livingRenderer, event);
+            }
+        }
+        for (PlayerModelType skin : event.getSkins()) {
+            LivingEntityRenderer<?, ?, ?> playerRenderer = event.getPlayerRenderer(skin);
+            if (playerRenderer != null) {
+                addLayers(EntityTypes.PLAYER, playerRenderer, event);
+            }
+            LivingEntityRenderer<?, ?, ?> mannequinRenderer = event.getMannequinRenderer(skin);
+            if (mannequinRenderer != null) {
+                addLayers(EntityTypes.PLAYER, mannequinRenderer, event);
+            }
+        }
+    }
+    
+    private static void addLayers(EntityType<? extends LivingEntity> entityType, LivingEntityRenderer<?, ?, ?> renderer, EntityRenderersEvent.AddLayers event) {
+        ClientEntityRendererEvent.ADD_LAYERS.invoker().addLayers(entityType, renderer, new ClientEntityRendererEvent.LayerRegistrar() {
+            @Override
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public <S extends EntityRenderState> void register(RenderLayer<S, ? extends EntityModel<S>> layer) {
+                ((LivingEntityRenderer) renderer).addLayer(layer);
+            }
+        }, event.getContext());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
