@@ -32,6 +32,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.FogType;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -79,18 +80,11 @@ public interface ArchitecturyFluidAttributes {
     }
     
     /**
-     * Returns the flowing fluid.
+     * Returns the fluid. Since 26.4, the source and flowing forms are states of this single fluid.
      *
-     * @return the flowing fluid
+     * @return the fluid
      */
-    Fluid getFlowingFluid();
-    
-    /**
-     * Returns the still fluid.
-     *
-     * @return the still fluid
-     */
-    Fluid getSourceFluid();
+    Fluid getFluid();
     
     /**
      * Returns whether this fluid can be converted to a source block when a flowing fluid is adjacent to two source blocks.
@@ -179,6 +173,39 @@ public interface ArchitecturyFluidAttributes {
      * @see net.minecraft.world.level.material.LavaFluid#getExplosionResistance()
      */
     float getExplosionResistance();
+    
+    /**
+     * Returns the drag applied to entities moving through this fluid.
+     * Lower values slow entities down more, {@code 1.0} applies no drag.
+     *
+     * @return the drag
+     * @see net.minecraft.world.level.material.Fluid.Properties#drag(float)
+     */
+    default float getDrag() {
+        return 1.0F;
+    }
+    
+    /**
+     * Returns the fog rendered while the camera is inside this fluid.
+     *
+     * @return the fog type
+     * @see net.minecraft.world.level.material.Fluid.Properties#fogType(FogType)
+     */
+    default FogType getFogType() {
+        return FogType.NONE;
+    }
+    
+    /**
+     * Returns the multiplier applied to the fall distance of entities inside this fluid.
+     * {@code 0.0} resets the fall distance like water, {@code 0.5} halves it like lava,
+     * and {@code 1.0} leaves it unchanged.
+     *
+     * @return the fall distance multiplier
+     * @see net.minecraft.world.level.material.Fluid.Properties#fallDistanceMultiplier(float)
+     */
+    default float getFallDistanceMultiplier() {
+        return 1.0F;
+    }
     
     /**
      * Returns the block form of this fluid.
@@ -356,131 +383,6 @@ public interface ArchitecturyFluidAttributes {
      */
     default int getLuminosity() {
         return getLuminosity(null);
-    }
-    
-    /**
-     * Returns the density of the fluid, this is 1000 for water and 3000 for lava on NeoForge.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @param getter the block and light getter, can be {@code null}
-     * @param pos   the position, can be {@code null}
-     * @return the density
-     */
-    int getDensity(@Nullable FluidStack stack, @Nullable BlockAndLightGetter getter, @Nullable BlockPos pos);
-    
-    /**
-     * Returns the density of the fluid, this is 1000 for water and 3000 for lava on NeoForge.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @return the density
-     */
-    default int getDensity(@Nullable FluidStack stack) {
-        return getDensity(stack, null, null);
-    }
-    
-    /**
-     * Returns the density of the fluid, this is 1000 for water and 3000 for lava on NeoForge.
-     *
-     * @return the density
-     */
-    default int getDensity() {
-        return getDensity(null);
-    }
-    
-    /**
-     * Returns the temperature of the fluid.
-     * The temperature is in kelvin, for example, 300 kelvin is equal to room temperature.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @param getter the block and light getter, can be {@code null}
-     * @param pos   the position, can be {@code null}
-     * @return the temperature
-     */
-    int getTemperature(@Nullable FluidStack stack, @Nullable BlockAndLightGetter getter, @Nullable BlockPos pos);
-    
-    /**
-     * Returns the temperature of the fluid.
-     * The temperature is in kelvin, for example, 300 kelvin is equal to room temperature.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @return the temperature
-     */
-    default int getTemperature(@Nullable FluidStack stack) {
-        return getTemperature(stack, null, null);
-    }
-    
-    /**
-     * Returns the temperature of the fluid.
-     * The temperature is in kelvin, for example, 300 kelvin is equal to room temperature.
-     *
-     * @return the temperature
-     */
-    default int getTemperature() {
-        return getTemperature(null);
-    }
-    
-    /**
-     * Returns the viscosity of the fluid. A lower viscosity means that the fluid will flow faster.
-     * The default value is 1000 for water.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @param getter the block and light getter, can be {@code null}
-     * @param pos   the position, can be {@code null}
-     * @return the viscosity
-     */
-    int getViscosity(@Nullable FluidStack stack, @Nullable BlockAndLightGetter getter, @Nullable BlockPos pos);
-    
-    /**
-     * Returns the viscosity of the fluid. A lower viscosity means that the fluid will flow faster.
-     * The default value is 1000 for water.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @return the viscosity
-     */
-    default int getViscosity(@Nullable FluidStack stack) {
-        return getViscosity(stack, null, null);
-    }
-    
-    /**
-     * Returns the viscosity of the fluid. A lower viscosity means that the fluid will flow faster.
-     * The default value is 1000 for water.
-     *
-     * @return the viscosity
-     */
-    default int getViscosity() {
-        return getViscosity(null);
-    }
-    
-    /**
-     * Returns whether this fluid is lighter than air. This is used to determine whether the fluid should be rendered
-     * upside down like gas.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @param getter the block and light getter, can be {@code null}
-     * @param pos   the position, can be {@code null}
-     * @return {@code true} if the fluid is lighter than air
-     */
-    boolean isLighterThanAir(@Nullable FluidStack stack, @Nullable BlockAndLightGetter getter, @Nullable BlockPos pos);
-    
-    /**
-     * Returns whether this fluid is lighter than air. This is used to determine whether the fluid should be rendered
-     * upside down like gas.
-     *
-     * @param stack the fluid stack, can be {@code null}
-     * @return {@code true} if the fluid is lighter than air
-     */
-    default boolean isLighterThanAir(@Nullable FluidStack stack) {
-        return isLighterThanAir(stack, null, null);
-    }
-    
-    /**
-     * Returns whether this fluid is lighter than air. This is used to determine whether the fluid should be rendered
-     * upside down like gas.
-     *
-     * @return {@code true} if the fluid is lighter than air
-     */
-    default boolean isLighterThanAir() {
-        return isLighterThanAir(null);
     }
     
     /**

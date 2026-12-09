@@ -26,8 +26,6 @@ import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributeHandler;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.world.level.Level;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.Optional;
 
@@ -58,18 +56,4 @@ class ArchitecturyFluidAttributesFabric implements FluidVariantAttributeHandler 
         return attributes.getLuminosity(FluidStackHooksFabric.fromFabric(variant, FluidStack.bucketAmount()));
     }
     
-    @Override
-    public int getTemperature(FluidVariant variant) {
-        return attributes.getTemperature(FluidStackHooksFabric.fromFabric(variant, FluidStack.bucketAmount()));
-    }
-    
-    @Override
-    public int getViscosity(FluidVariant variant, @Nullable Level world) {
-        return attributes.getViscosity(FluidStackHooksFabric.fromFabric(variant, FluidStack.bucketAmount()), world, null);
-    }
-    
-    @Override
-    public boolean isLighterThanAir(FluidVariant variant) {
-        return attributes.isLighterThanAir(FluidStackHooksFabric.fromFabric(variant, FluidStack.bucketAmount()));
-    }
 }

@@ -19,6 +19,7 @@
 
 package dev.architectury.event.events.common;
 
+import dev.architectury.event.CompoundEventResult;
 import dev.architectury.event.Event;
 import dev.architectury.event.EventFactory;
 import dev.architectury.event.EventResult;
@@ -30,9 +31,12 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -106,6 +110,14 @@ public interface PlayerEvent {
      * @see BreakSpeed#breakSpeed(Player, BlockState, BlockPos, FloatValue)
      */
     Event<BreakSpeed> BREAK_SPEED = EventFactory.createEventResult();
+    /**
+     * @see AllowSleeping#allowSleeping(ServerPlayer, BlockPos)
+     */
+    Event<AllowSleeping> ALLOW_SLEEPING = EventFactory.createCompoundEventResult();
+    /**
+     * @see ItemStackedOnOther#stackedOnOther(Player, ItemStack, ItemStack, Slot, ClickAction, SlotAccess)
+     */
+    Event<ItemStackedOnOther> ITEM_STACKED_ON_OTHER = EventFactory.createEventResult();
 
     interface PlayerJoin {
         /**
@@ -311,5 +323,43 @@ public interface PlayerEvent {
          * player from breaking the block at all, matching a cancelled NeoForge event.
          */
         EventResult breakSpeed(Player player, BlockState state, @Nullable BlockPos pos, FloatValue speed);
+    }
+    
+    interface AllowSleeping {
+        /**
+         * Invoked when a player tries to sleep in a bed and nothing has stopped them yet, from
+         * {@link ServerPlayer#startSleepInBed}.
+         *
+         * <p>Equivalent to NeoForge's {@code CanPlayerSleepEvent} and Fabric's
+         * {@code EntitySleepEvents.ALLOW_SLEEPING}.
+         *
+         * @param player The player trying to sleep.
+         * @param pos    The position of the bed.
+         * @return A {@link CompoundEventResult} determining the outcome of the event. An interrupted false result
+         * stops the player from sleeping, with the carried {@link Player.BedSleepingProblem}, which must not be
+         * {@code null}, shown to them.
+         */
+        CompoundEventResult<Player.BedSleepingProblem> allowSleeping(ServerPlayer player, BlockPos pos);
+    }
+    
+    interface ItemStackedOnOther {
+        /**
+         * Invoked when a player clicks a slot in a container menu, before vanilla gives
+         * {@link ItemStack#overrideStackedOnOther} and {@link ItemStack#overrideOtherStackedOnMe} a chance to handle
+         * the click. Use this to give an item a custom click behaviour, like the bundle has.
+         *
+         * <p>Equivalent to NeoForge's {@code ItemStackedOnOtherEvent} and Fabric's {@code ItemClickBehaviorCallback}.
+         *
+         * @param player            The player clicking.
+         * @param carried           The item carried by the cursor.
+         * @param stackedOn         The item in the clicked slot.
+         * @param slot              The clicked slot.
+         * @param clickAction       The mouse button used.
+         * @param carriedSlotAccess Access to the item carried by the cursor.
+         * @return A {@link EventResult} determining the outcome of the event. An interrupted false result marks the
+         * click as handled and stops the menu from processing it any further, an interrupted true result skips the
+         * item overrides and lets the menu handle the click normally.
+         */
+        EventResult stackedOnOther(Player player, ItemStack carried, ItemStack stackedOn, Slot slot, ClickAction clickAction, SlotAccess carriedSlotAccess);
     }
 }

@@ -27,6 +27,8 @@ import dev.architectury.event.events.common.InteractionEvent;
 import dev.architectury.test.TestMod;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.level.block.Blocks;
 
 import static dev.architectury.test.events.DebugEvents.logSide;
 import static dev.architectury.test.events.DebugEvents.toSimpleName;
@@ -114,6 +116,10 @@ public class ClientDebugEvents {
         ClientLevelRenderEvent.END_EXTRACTION.register(context -> {
 //            TestMod.SINK.accept("Level render state extracted for " + context.level().dimension().identifier());
         });
+        ClientLevelRenderEvent.BLOCK_OUTLINE.register((context, hitResult, state) -> {
+            // Diamond blocks have no outline, to show the event can hide it.
+            return state.is(Blocks.DIAMOND_BLOCK) ? EventResult.interruptFalse() : EventResult.pass();
+        });
         ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.register(context -> {
 //            TestMod.SINK.accept("After opaque blocks");
         });
@@ -131,6 +137,11 @@ public class ClientDebugEvents {
         });
         ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.register(context -> {
 //            TestMod.SINK.accept("After translucent particles");
+        });
+        ClientEntityRendererEvent.ADD_LAYERS.register((entityType, renderer, registrar, context) -> {
+            if (entityType == EntityTypes.PLAYER) {
+                TestMod.SINK.accept("Adding render layers to " + toSimpleName(renderer));
+            }
         });
         ClientScreenInputEvent.MOUSE_SCROLLED_PRE.register((client, screen, mouseX, mouseY, amountX, amountY) -> {
             TestMod.SINK.accept("Screen Mouse scrolled: %.2f x-distance %.2f y-distance", amountX, amountY);

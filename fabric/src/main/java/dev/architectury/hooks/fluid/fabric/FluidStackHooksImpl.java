@@ -21,7 +21,6 @@ package dev.architectury.hooks.fluid.fabric;
 
 import com.mojang.logging.LogUtils;
 import dev.architectury.fluid.FluidStack;
-import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariant;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidVariantAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
@@ -32,7 +31,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -79,19 +77,4 @@ public class FluidStackHooksImpl {
         return FluidVariantAttributes.getLuminance(FluidStackHooksFabric.toFabric(fluid));
     }
     
-    public static int getTemperature(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return FluidVariantAttributes.getTemperature(FluidStackHooksFabric.toFabric(fluid));
-    }
-    
-    public static int getTemperature(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return FluidVariantAttributes.getTemperature(FluidVariant.of(fluid));
-    }
-    
-    public static int getViscosity(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return FluidVariantAttributes.getViscosity(FluidStackHooksFabric.toFabric(fluid), level);
-    }
-    
-    public static int getViscosity(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return FluidVariantAttributes.getViscosity(FluidVariant.of(fluid), level);
-    }
 }

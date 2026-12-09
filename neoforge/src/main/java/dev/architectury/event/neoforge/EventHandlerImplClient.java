@@ -30,8 +30,17 @@ import dev.architectury.impl.TooltipEventPositionContextImpl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -64,7 +73,7 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventRenderGameOverlayEvent(RenderGuiEvent.Post event) {
-        ClientGuiEvent.RENDER_HUD.invoker().renderHud(event.getGuiGraphics(), event.getPartialTick());
+        ClientGuiEvent.RENDER_HUD.invoker().renderHud(event.getGuiGraphics(), event.getGuiGraphics().deltaTracker());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -145,19 +154,19 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Pre event) {
-        if (ClientGuiEvent.RENDER_PRE.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick()).isFalse()) {
+        if (ClientGuiEvent.RENDER_PRE.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks()).isFalse()) {
             event.setCanceled(true);
         }
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Post event) {
-        ClientGuiEvent.RENDER_POST.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+        ClientGuiEvent.RENDER_POST.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventDrawScreenEvent(ScreenEvent.Render.Background event) {
-        ClientGuiEvent.RENDER_BACKGROUND.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getMouseX(), event.getMouseY(), event.getPartialTick());
+        ClientGuiEvent.RENDER_BACKGROUND.invoker().render(event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().mouseX(), event.getGuiGraphics().mouseY(), event.getGuiGraphics().partialTicks());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -318,8 +327,15 @@ public class EventHandlerImplClient {
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(ExtractBlockOutlineRenderStateEvent event) {
+        if (ClientLevelRenderEvent.BLOCK_OUTLINE.invoker().extractBlockOutline(new BlockOutlineExtractionContextImpl(event), event.getHitResult(), event.getBlockState()).isFalse()) {
+            event.setCanceled(true);
+        }
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterOpaqueBlocks event) {
-        ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_OPAQUE_BLOCKS.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -329,22 +345,60 @@ public class EventHandlerImplClient {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterOpaqueFeatures event) {
-        ClientLevelRenderEvent.AFTER_OPAQUE_FEATURES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_OPAQUE_FEATURES.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentFeatures event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(new LevelTranslucentContextImpl(event, event.getRenderPass(), null));
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentBlocks event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(new LevelTranslucentContextImpl(event, event.getRenderPass(), null));
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void event(RenderLevelStageEvent.OitTranslucent event) {
+        LevelTranslucentContextImpl context = new LevelTranslucentContextImpl(event, event.getRenderPass(), event.getOitStage());
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_FEATURES.invoker().render(context);
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_BLOCKS.invoker().render(context);
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(RenderLevelStageEvent.AfterTranslucentParticles event) {
-        ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelStageContextImpl(event));
+        ClientLevelRenderEvent.AFTER_TRANSLUCENT_PARTICLES.invoker().render(new LevelStageContextImpl(event, event.getRenderPass()));
+    }
+    
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    @SuppressWarnings("unchecked")
+    public static void event(EntityRenderersEvent.AddLayers event) {
+        for (EntityType<?> entityType : event.getEntityTypes()) {
+            EntityRenderer<?, ?> renderer = event.getRenderer(entityType);
+            if (renderer instanceof LivingEntityRenderer<?, ?, ?> livingRenderer) {
+                addLayers((EntityType<? extends LivingEntity>) entityType, livingRenderer, event);
+            }
+        }
+        for (PlayerModelType skin : event.getSkins()) {
+            LivingEntityRenderer<?, ?, ?> playerRenderer = event.getPlayerRenderer(skin);
+            if (playerRenderer != null) {
+                addLayers(EntityTypes.PLAYER, playerRenderer, event);
+            }
+            LivingEntityRenderer<?, ?, ?> mannequinRenderer = event.getMannequinRenderer(skin);
+            if (mannequinRenderer != null) {
+                addLayers(EntityTypes.PLAYER, mannequinRenderer, event);
+            }
+        }
+    }
+    
+    private static void addLayers(EntityType<? extends LivingEntity> entityType, LivingEntityRenderer<?, ?, ?> renderer, EntityRenderersEvent.AddLayers event) {
+        ClientEntityRendererEvent.ADD_LAYERS.invoker().addLayers(entityType, renderer, new ClientEntityRendererEvent.LayerRegistrar() {
+            @Override
+            @SuppressWarnings({"unchecked", "rawtypes"})
+            public <S extends EntityRenderState> void register(RenderLayer<S, ? extends EntityModel<S>> layer) {
+                ((LivingEntityRenderer) renderer).addLayer(layer);
+            }
+        }, event.getContext());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)

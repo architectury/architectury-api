@@ -131,6 +131,11 @@ public class DeferredRegister<T> implements Iterable<RegistrySupplier<T>> {
         }
         
         @Override
+        public ResourceKey<Registry<R>> getRegistryKey() {
+            return (ResourceKey<Registry<R>>) (ResourceKey<?>) key;
+        }
+        
+        @Override
         public Identifier getId() {
             return id;
         }

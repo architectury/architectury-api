@@ -19,14 +19,16 @@
 
 package dev.architectury.registry.client.rendering.neoforge;
 
+import dev.architectury.registry.client.neoforge.ClientRegistryEntries;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
-import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 
 public class BlockEntityRendererRegistryImpl {
     public static <E extends BlockEntity, S extends BlockEntityRenderState> void register(BlockEntityType<E> type, BlockEntityRendererProvider<? super E, ? super S> provider) {
-        BlockEntityRenderers.register(type, provider);
+        ClientRegistryEntries.register(ClientRegistries.BLOCK_ENTITY_RENDERER, () -> BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(type), () -> provider);
     }
 }

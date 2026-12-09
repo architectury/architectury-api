@@ -34,11 +34,11 @@ public class FluidStackTemplateHooksImpl {
     private static final Logger LOGGER = LogUtils.getLogger();
     
     public static Component getName(FluidStackTemplate stack) {
-        return stack.fluid().value().getFluidType().getDescription(FluidStackTemplateHooksForge.toForge(stack).create());
+        return stack.fluid().value().getDescription(FluidStackTemplateHooksForge.toForge(stack).create());
     }
     
     public static String getTranslationKey(FluidStackTemplate stack) {
-        return stack.fluid().value().getFluidType().getDescriptionId(FluidStackTemplateHooksForge.toForge(stack).create());
+        return stack.fluid().value().getDescriptionId(FluidStackTemplateHooksForge.toForge(stack).create());
     }
     
     public static FluidStackTemplate read(RegistryFriendlyByteBuf buf) {

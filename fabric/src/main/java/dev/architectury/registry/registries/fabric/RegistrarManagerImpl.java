@@ -23,6 +23,7 @@ import com.google.common.base.Objects;
 import com.google.common.base.Suppliers;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import dev.architectury.impl.RegistryLookup;
 import dev.architectury.registry.registries.Registrar;
 import dev.architectury.registry.registries.RegistrarBuilder;
 import dev.architectury.registry.registries.RegistrarManager;
@@ -36,7 +37,6 @@ import net.fabricmc.fabric.api.event.registry.RegistryEntryAddedCallback;
 import net.minecraft.core.Holder;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.core.Registry;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import org.jetbrains.annotations.Nullable;
@@ -51,7 +51,7 @@ public class RegistrarManagerImpl {
     
     private static void listen(ResourceKey<?> resourceKey, Identifier id, Consumer<?> listener) {
         if (LISTENED_REGISTRIES.add(resourceKey)) {
-            Registry<?> registry = java.util.Objects.requireNonNull(BuiltInRegistries.REGISTRY.getValue(resourceKey.identifier()), "Registry " + resourceKey + " not found!");
+            Registry<?> registry = RegistryLookup.findOrThrow((ResourceKey<? extends Registry<Object>>) resourceKey);
             RegistryEntryAddedCallback.event(registry).register((rawId, entryId, object) -> {
                 RegistryEntryId<?> registryEntryId = new RegistryEntryId<>(resourceKey, entryId);
                 for (Consumer<?> consumer : LISTENERS.get(registryEntryId)) {
@@ -77,7 +77,7 @@ public class RegistrarManagerImpl {
         
         @Override
         public <T> Registrar<T> get(ResourceKey<Registry<T>> key) {
-            return new RegistrarImpl<>(modId, (Registry<T>) java.util.Objects.requireNonNull(BuiltInRegistries.REGISTRY.getValue(key.identifier()), "Registry " + key + " not found!"));
+            return new RegistrarImpl<>(modId, RegistryLookup.findOrThrow(key));
         }
         
         @Override
@@ -185,6 +185,11 @@ public class RegistrarManagerImpl {
                 @Override
                 public Identifier getRegistryId() {
                     return delegate.key().identifier();
+                }
+                
+                @Override
+                public ResourceKey<Registry<T>> getRegistryKey() {
+                    return (ResourceKey<Registry<T>>) delegate.key();
                 }
                 
                 @Override

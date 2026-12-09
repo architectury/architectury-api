@@ -29,7 +29,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.Fluid;
 import org.jetbrains.annotations.Nullable;
 import org.slf4j.Logger;
 
@@ -39,11 +38,11 @@ public class FluidStackHooksImpl {
     private static final Logger LOGGER = LogUtils.getLogger();
     
     public static Component getName(FluidStack stack) {
-        return stack.getFluid().getFluidType().getDescription(FluidStackHooksForge.toForge(stack));
+        return stack.getFluid().getDescription(FluidStackHooksForge.toForge(stack));
     }
     
     public static String getTranslationKey(FluidStack stack) {
-        return stack.getFluid().getFluidType().getDescriptionId(FluidStackHooksForge.toForge(stack));
+        return stack.getFluid().getDescriptionId(FluidStackHooksForge.toForge(stack));
     }
     
     public static FluidStack read(RegistryFriendlyByteBuf buf) {
@@ -72,32 +71,6 @@ public class FluidStackHooksImpl {
     }
     
     public static int getLuminosity(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return fluid.getFluid().getFluidType().getLightLevel(FluidStackHooksForge.toForge(fluid));
-    }
-    
-    public static int getTemperature(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return fluid.getFluid().getFluidType().getTemperature(FluidStackHooksForge.toForge(fluid));
-    }
-    
-    public static int getTemperature(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        if (level != null && pos != null) {
-            var state = level.getFluidState(pos);
-            return fluid.getFluidType().getTemperature(state, level, pos);
-        }
-        
-        return fluid.getFluidType().getTemperature();
-    }
-    
-    public static int getViscosity(FluidStack fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        return fluid.getFluid().getFluidType().getViscosity(FluidStackHooksForge.toForge(fluid));
-    }
-    
-    public static int getViscosity(Fluid fluid, @Nullable Level level, @Nullable BlockPos pos) {
-        if (level != null && pos != null) {
-            var state = level.getFluidState(pos);
-            return fluid.getFluidType().getViscosity(state, level, pos);
-        }
-        
-        return fluid.getFluidType().getViscosity();
+        return fluid.getFluid().getLightEmission();
     }
 }

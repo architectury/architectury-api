@@ -19,16 +19,15 @@
 
 package dev.architectury.event.events.common;
 
-import com.mojang.brigadier.ParseResults;
 import dev.architectury.event.Event;
 import dev.architectury.event.EventActor;
 import dev.architectury.event.EventFactory;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
 import org.jetbrains.annotations.Nullable;
 
 /**
  * This event is invoked whenever a command is issued.
- * The {@link ParseResults} can be modified and even a custom {@link Throwable} can be used to tell the source of failure.
+ * The {@link ParseBox.Result} can be modified and even a custom {@link Throwable} can be used to tell the source of failure.
  *
  * <p>A command fails when any other result than {@link net.minecraft.world.InteractionResult#PASS} is returned.
  * When PASS is used, the {@link CommandPerformEvent#getResults()} is used for execution.
@@ -38,7 +37,7 @@ import org.jetbrains.annotations.Nullable;
 public class CommandPerformEvent {
     public static final Event<EventActor<CommandPerformEvent>> EVENT = EventFactory.createEventActorLoop();
     
-    private ParseResults<CommandSourceStack> results;
+    private ParseBox.Result results;
     @Nullable
     private Throwable throwable;
     
@@ -46,7 +45,7 @@ public class CommandPerformEvent {
      * @param results   The initial used parsed results.
      * @param throwable The initial used throwable.
      */
-    public CommandPerformEvent(ParseResults<CommandSourceStack> results, @Nullable Throwable throwable) {
+    public CommandPerformEvent(ParseBox.Result results, @Nullable Throwable throwable) {
         this.results = results;
         this.throwable = throwable;
     }
@@ -54,14 +53,14 @@ public class CommandPerformEvent {
     /**
      * @return The parsed results for the issued command.
      */
-    public ParseResults<CommandSourceStack> getResults() {
+    public ParseBox.Result getResults() {
         return results;
     }
     
     /**
      * @param results The new results the command should use.
      */
-    public void setResults(ParseResults<CommandSourceStack> results) {
+    public void setResults(ParseBox.Result results) {
         this.results = results;
     }
     

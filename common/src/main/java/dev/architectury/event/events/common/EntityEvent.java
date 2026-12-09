@@ -92,6 +92,10 @@ public interface EntityEvent {
      * @see Mount#mount(Entity, Entity, boolean)
      */
     Event<Mount> MOUNT = EventFactory.createEventResult();
+    /**
+     * @see LivingConversion#convert(LivingEntity, LivingEntity)
+     */
+    Event<LivingConversion> LIVING_CONVERSION = EventFactory.createLoop();
 
     interface LivingDeath {
         /**
@@ -282,5 +286,19 @@ public interface EntityEvent {
          * entity from mounting, or keeps it on its vehicle when dismounting.
          */
         EventResult mount(Entity entity, Entity vehicle, boolean mounting);
+    }
+
+    interface LivingConversion {
+        /**
+         * Invoked when a living entity converts into another entity, such as a zombie turning into a drowned or a
+         * villager struck by lightning turning into a witch, once the new entity has been set up.
+         *
+         * <p>Equivalent to NeoForge's {@code LivingConversionEvent.Post} and Fabric's
+         * {@code ServerLivingEntityEvents.MOB_CONVERSION}.
+         *
+         * @param entity    The entity being converted. It is discarded once the conversion completes.
+         * @param converted The entity it converts into.
+         */
+        void convert(LivingEntity entity, LivingEntity converted);
     }
 }

@@ -19,35 +19,23 @@
 
 package dev.architectury.registry.client.particle.neoforge;
 
-import com.mojang.logging.LogUtils;
-import dev.architectury.platform.hooks.EventBusesHooks;
+import dev.architectury.registry.client.neoforge.ClientRegistryEntries;
 import dev.architectury.registry.client.particle.ParticleProviderRegistry;
-import dev.architectury.utils.ArchitecturyConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.ParticleResources;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.data.AtlasIds;
 import net.minecraft.util.RandomSource;
-import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import org.slf4j.Logger;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 public class ParticleProviderRegistryImpl {
-    public static final Logger LOGGER = LogUtils.getLogger();
-    
-    static {
-        EventBusesHooks.whenAvailable(ArchitecturyConstants.MOD_ID, bus -> {
-            bus.addListener(ParticleProviderRegistryImpl::onParticleFactoryRegister);
-        });
-    }
-    
     private record ExtendedSpriteSetImpl(ParticleResources.MutableSpriteSet set) implements ParticleProviderRegistry.ExtendedSpriteSet {
         @Override
         public TextureAtlas getAtlas() {
@@ -73,80 +61,20 @@ public class ParticleProviderRegistryImpl {
         public TextureAtlasSprite first() {
             return set.first();
         }
-    }
-    
-    private static List<Consumer<ParticleProviderRegistrar>> deferred = new ArrayList<>();
-    
-    private static <T extends ParticleOptions> void doRegister(ParticleProviderRegistrar registrar, ParticleType<T> type, ParticleProvider<T> provider) {
-        registrar.register(type, provider);
-    }
-    
-    private static <T extends ParticleOptions> void doRegister(ParticleProviderRegistrar registrar, ParticleType<T> type, ParticleProviderRegistry.DeferredParticleProvider<T> provider) {
-        registrar.register(type, sprites ->
-                provider.create(new ExtendedSpriteSetImpl((ParticleResources.MutableSpriteSet) sprites)));
+        
+        @Override
+        public int size() {
+            return set.size();
+        }
     }
     
     public static <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProvider<T> provider) {
-        if (deferred == null) {
-            LOGGER.warn("Something is attempting to register particle providers at a later point than intended! This might cause issues!", new Throwable());
-            doRegister(ParticleProviderRegistrar.ofFallback(), type, provider);
-        } else {
-            deferred.add(registrar -> doRegister(registrar, type, provider));
-        }
+        ClientRegistryEntries.register(ClientRegistries.PARTICLE_PROVIDER, () -> BuiltInRegistries.PARTICLE_TYPE.getKey(type), () -> provider);
     }
     
     public static <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProviderRegistry.DeferredParticleProvider<T> provider) {
-        if (deferred == null) {
-            LOGGER.warn("Something is attempting to register particle providers at a later point than intended! This might cause issues!", new Throwable());
-            doRegister(ParticleProviderRegistrar.ofFallback(), type, provider);
-        } else {
-            deferred.add(registrar -> doRegister(registrar, type, provider));
-        }
-    }
-    
-    public static void onParticleFactoryRegister(RegisterParticleProvidersEvent event) {
-        if (deferred != null) {
-            ParticleProviderRegistrar registrar = ParticleProviderRegistrar.ofForge(event);
-            // run all deferred registrations
-            for (Consumer<ParticleProviderRegistrar> consumer : deferred) {
-                consumer.accept(registrar);
-            }
-            // yeet deferred list - register immediately from now on
-            deferred = null;
-        }
-    }
-    
-    private interface ParticleProviderRegistrar {
-        <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProvider<T> provider);
-        
-        <T extends ParticleOptions> void register(ParticleType<T> type, ParticleResources.SpriteParticleRegistration<T> registration);
-        
-        static ParticleProviderRegistrar ofForge(RegisterParticleProvidersEvent event) {
-            return new ParticleProviderRegistrar() {
-                @Override
-                public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProvider<T> provider) {
-                    event.registerSpecial(type, provider);
-                }
-                
-                @Override
-                public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleResources.SpriteParticleRegistration<T> registration) {
-                    event.registerSpriteSet(type, registration);
-                }
-            };
-        }
-        
-        static ParticleProviderRegistrar ofFallback() {
-            return new ParticleProviderRegistrar() {
-                @Override
-                public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleProvider<T> provider) {
-                    Minecraft.getInstance().particleEngine.resourceManager.register(type, provider);
-                }
-                
-                @Override
-                public <T extends ParticleOptions> void register(ParticleType<T> type, ParticleResources.SpriteParticleRegistration<T> registration) {
-                    Minecraft.getInstance().particleEngine.resourceManager.register(type, registration);
-                }
-            };
-        }
+        ClientRegistryEntries.register(ClientRegistries.PARTICLE_PROVIDER, () -> BuiltInRegistries.PARTICLE_TYPE.getKey(type),
+                () -> ParticleResources.instantiateSpriteParticleRegistration(type, sprites ->
+                        provider.create(new ExtendedSpriteSetImpl((ParticleResources.MutableSpriteSet) sprites))));
     }
 }

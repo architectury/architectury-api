@@ -17,17 +17,26 @@
  * Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-package dev.architectury.registry.menu;
+package dev.architectury.event.neoforge;
 
-import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.world.MenuProvider;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import dev.architectury.event.events.client.ClientLevelRenderEvent;
+import net.minecraft.client.renderer.oit.OitStage;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import org.jetbrains.annotations.Nullable;
 
-/**
- * @deprecated Use {@link ExtendedMenuDataProvider}, which serializes the extra data through a
- * {@link net.minecraft.network.codec.StreamCodec} instead of a raw {@link FriendlyByteBuf}.
- * Scheduled for removal in Architectury 23.
- */
-@Deprecated(forRemoval = true)
-public interface ExtendedMenuProvider extends MenuProvider {
-    void saveExtraData(FriendlyByteBuf buf);
+final class LevelTranslucentContextImpl extends LevelStageContextImpl implements ClientLevelRenderEvent.TranslucentStageContext {
+    @Nullable
+    private final OitStage oitStage;
+
+    LevelTranslucentContextImpl(RenderLevelStageEvent event, RenderPass renderPass, @Nullable OitStage oitStage) {
+        super(event, renderPass);
+        this.oitStage = oitStage;
+    }
+
+    @Override
+    @Nullable
+    public OitStage oitStage() {
+        return oitStage;
+    }
 }

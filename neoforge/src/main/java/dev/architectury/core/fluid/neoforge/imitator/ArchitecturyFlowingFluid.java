@@ -20,14 +20,27 @@
 package dev.architectury.core.fluid.neoforge.imitator;
 
 import com.google.common.base.MoreObjects;
-import com.google.common.base.Suppliers;
 import dev.architectury.core.fluid.ArchitecturyFluidAttributes;
+import dev.architectury.hooks.fluid.neoforge.FluidStackHooksForge;
+import dev.architectury.platform.Platform;
+import dev.architectury.platform.hooks.EventBusesHooks;
+import dev.architectury.utils.ArchitecturyConstants;
+import dev.architectury.utils.Env;
+import net.minecraft.client.color.block.BlockTintSource;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.BlockAndLightGetter;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
@@ -36,45 +49,32 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.material.FlowingFluid;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.BaseFlowingFluid;
-import net.neoforged.neoforge.fluids.FluidType;
+import net.minecraft.world.level.material.FogType;
+import net.neoforged.neoforge.client.event.RegisterFluidModelsEvent;
+import net.neoforged.neoforge.common.SoundAction;
+import net.neoforged.neoforge.common.SoundActions;
+import net.neoforged.neoforge.fluids.FluidStack;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
-import java.util.IdentityHashMap;
-import java.util.Map;
 import java.util.Optional;
 
-public abstract class ArchitecturyFlowingFluid extends BaseFlowingFluid {
-    private static final Map<ArchitecturyFluidAttributes, FluidType> FLUID_TYPE_MAP = new IdentityHashMap<>();
+public class ArchitecturyFlowingFluid extends FlowingFluid {
     private final ArchitecturyFluidAttributes attributes;
     
-    ArchitecturyFlowingFluid(ArchitecturyFluidAttributes attributes) {
-        super(toForgeProperties(attributes));
+    public ArchitecturyFlowingFluid(ArchitecturyFluidAttributes attributes) {
+        super(Fluid.Properties.of());
         this.attributes = attributes;
+        if (Platform.getEnvironment() == Env.CLIENT) {
+            Client.registerModel(this, attributes);
+        }
     }
     
-    private static Properties toForgeProperties(ArchitecturyFluidAttributes attributes) {
-        Properties forge = new Properties(Suppliers.memoize(() -> FLUID_TYPE_MAP.computeIfAbsent(attributes, attr -> new ArchitecturyFluidAttributesForge(FluidType.Properties.create(), attr.getSourceFluid(), attr))), attributes::getSourceFluid, attributes::getFlowingFluid);
-        forge.slopeFindDistance(attributes.getSlopeFindDistance());
-        forge.levelDecreasePerBlock(attributes.getDropOff());
-        forge.bucket(() -> MoreObjects.firstNonNull(attributes.getBucketItem(), Items.AIR));
-        forge.tickRate(attributes.getTickDelay());
-        forge.explosionResistance(attributes.getExplosionResistance());
-        forge.block(() -> MoreObjects.firstNonNull(attributes.getBlock(), (LiquidBlock) Blocks.WATER));
-        return forge;
-    }
-    
-    @Override
-    public Fluid getFlowing() {
-        return attributes.getFlowingFluid();
-    }
-    
-    @Override
-    public Fluid getSource() {
-        return attributes.getSourceFluid();
+    public ArchitecturyFluidAttributes getAttributes() {
+        return attributes;
     }
     
     @Override
@@ -100,15 +100,16 @@ public abstract class ArchitecturyFlowingFluid extends BaseFlowingFluid {
     }
     
     @Override
-    public Item getBucket() {
+    public ResourceKey<Item> getBucket() {
         Item item = attributes.getBucketItem();
-        return item == null ? Items.AIR : item;
+        return BuiltInRegistries.ITEM.getResourceKey(item == null ? Items.AIR : item)
+                .orElseGet(() -> BuiltInRegistries.ITEM.getResourceKey(Items.AIR).orElseThrow());
     }
     
     @Override
-    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, Fluid fluid, Direction direction) {
+    protected boolean canBeReplacedWith(FluidState state, BlockGetter level, BlockPos pos, FluidState other, Direction direction) {
         // Same implementation as in WaterFluid.
-        return direction == Direction.DOWN && !this.isSame(fluid);
+        return direction == Direction.DOWN && !other.is(this);
     }
     
     @Override
@@ -119,6 +120,21 @@ public abstract class ArchitecturyFlowingFluid extends BaseFlowingFluid {
     @Override
     protected float getExplosionResistance() {
         return attributes.getExplosionResistance();
+    }
+    
+    @Override
+    public float getDrag() {
+        return attributes.getDrag();
+    }
+    
+    @Override
+    public FogType getFogType() {
+        return attributes.getFogType();
+    }
+    
+    @Override
+    public float getFallDistanceMultiplier() {
+        return attributes.getFallDistanceMultiplier();
     }
     
     @Override
@@ -135,46 +151,86 @@ public abstract class ArchitecturyFlowingFluid extends BaseFlowingFluid {
     }
     
     @Override
-    public boolean isSame(Fluid fluid) {
-        return fluid == getSource() || fluid == getFlowing();
+    public ItemStack getBucket(FluidStack stack) {
+        Item item = attributes.getBucketItem();
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
     
-    public static class Source extends ArchitecturyFlowingFluid {
-        public Source(ArchitecturyFluidAttributes attributes) {
-            super(attributes);
-        }
-        
-        @Override
-        public int getAmount(FluidState state) {
-            return 8;
-        }
-        
-        @Override
-        public boolean isSource(FluidState state) {
-            return true;
-        }
+    @Override
+    public ItemStack getBucket(BlockGetter level, BlockPos pos, FluidState state) {
+        Item item = attributes.getBucketItem();
+        return item == null ? ItemStack.EMPTY : new ItemStack(item);
     }
     
-    public static class Flowing extends ArchitecturyFlowingFluid {
-        public Flowing(ArchitecturyFluidAttributes attributes) {
-            super(attributes);
-            this.registerDefaultState(this.getStateDefinition().any().setValue(LEVEL, 7));
+    @Override
+    public int getLightEmission() {
+        return attributes.getLuminosity();
+    }
+    
+    @Override
+    public int getLightEmission(FluidState state, BlockAndLightGetter getter, BlockPos pos) {
+        return attributes.getLuminosity(convertSafe(state), getter, pos);
+    }
+    
+    @Override
+    public Rarity getRarity() {
+        return attributes.getRarity();
+    }
+    
+    @Override
+    public Component getDescription() {
+        return attributes.getName();
+    }
+    
+    @Override
+    public Component getDescription(FluidStack stack) {
+        return attributes.getName(convertSafe(stack));
+    }
+    
+    @Override
+    public String getDescriptionId() {
+        return MoreObjects.firstNonNull(attributes.getTranslationKey(), super.getDescriptionId());
+    }
+    
+    @Override
+    public String getDescriptionId(FluidStack stack) {
+        return MoreObjects.firstNonNull(attributes.getTranslationKey(convertSafe(stack)), super.getDescriptionId());
+    }
+    
+    @Override
+    @Nullable
+    public SoundEvent getSound(SoundAction action) {
+        if (SoundActions.BUCKET_EMPTY.equals(action)) {
+            return attributes.getEmptySound();
+        }
+        return super.getSound(action);
+    }
+    
+    @Nullable
+    private static dev.architectury.fluid.FluidStack convertSafe(@Nullable FluidStack stack) {
+        return stack == null ? null : FluidStackHooksForge.fromForge(stack);
+    }
+    
+    @Nullable
+    private static dev.architectury.fluid.FluidStack convertSafe(@Nullable FluidState state) {
+        return state == null ? null : dev.architectury.fluid.FluidStack.create(state.getType(), dev.architectury.fluid.FluidStack.bucketAmount());
+    }
+    
+    private static class Client {
+        private static void registerModel(Fluid fluid, ArchitecturyFluidAttributes attributes) {
+            EventBusesHooks.whenAvailable(ArchitecturyConstants.MOD_ID, bus ->
+                    bus.addListener(RegisterFluidModelsEvent.class, event -> event.register(fluid, createModel(attributes))));
         }
         
-        @Override
-        protected void createFluidStateDefinition(StateDefinition.Builder<Fluid, FluidState> builder) {
-            super.createFluidStateDefinition(builder);
-            builder.add(LEVEL);
-        }
-        
-        @Override
-        public int getAmount(FluidState state) {
-            return state.getValue(LEVEL);
-        }
-        
-        @Override
-        public boolean isSource(FluidState state) {
-            return false;
+        private static FluidModel.Unbaked createModel(ArchitecturyFluidAttributes attributes) {
+            var overlayTexture = attributes.getOverlayTexture();
+            BlockTintSource tintSource = state -> attributes.getColor();
+            return new FluidModel.Unbaked(
+                    new Material(attributes.getSourceTexture()),
+                    new Material(attributes.getFlowingTexture()),
+                    new Material(overlayTexture != null ? overlayTexture : attributes.getFlowingTexture()),
+                    tintSource
+            );
         }
     }
 }
