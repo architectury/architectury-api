@@ -138,17 +138,17 @@ public class EventHandlerImplCommon {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(PlayerLoggedInEvent event) {
-        PlayerEvent.PLAYER_JOIN.invoker().join((ServerPlayer) event.getEntity());
+        PlayerEvent.PLAYER_JOIN.invoker().join(event.getEntity());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(PlayerLoggedOutEvent event) {
-        PlayerEvent.PLAYER_QUIT.invoker().quit((ServerPlayer) event.getEntity());
+        PlayerEvent.PLAYER_QUIT.invoker().quit(event.getEntity());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(PlayerRespawnEvent event) {
-        PlayerEvent.PLAYER_RESPAWN.invoker().respawn((ServerPlayer) event.getEntity(), event.isEndConquered(), event.getEntity().getRemovalReason());
+        PlayerEvent.PLAYER_RESPAWN.invoker().respawn(event.getEntity(), event.isEndConquered(), event.getEntity().getRemovalReason());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -227,16 +227,12 @@ public class EventHandlerImplCommon {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(AdvancementEvent.AdvancementEarnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer) {
-            PlayerEvent.PLAYER_ADVANCEMENT.invoker().award((ServerPlayer) event.getEntity(), event.getAdvancement());
-        }
+        PlayerEvent.PLAYER_ADVANCEMENT.invoker().award(event.getEntity(), event.getAdvancement());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void eventPlayerEvent(Clone event) {
-        if (event.getOriginal() instanceof ServerPlayer && event.getEntity() instanceof ServerPlayer) {
-            PlayerEvent.PLAYER_CLONE.invoker().clone((ServerPlayer) event.getOriginal(), (ServerPlayer) event.getEntity(), !event.isWasDeath());
-        }
+        PlayerEvent.PLAYER_CLONE.invoker().clone(event.getOriginal(), event.getEntity(), !event.isWasDeath());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -300,16 +296,12 @@ public class EventHandlerImplCommon {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(StartTracking event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            EntityEvent.START_TRACKING.invoker().startTracking(event.getTarget(), player);
-        }
+        EntityEvent.START_TRACKING.invoker().startTracking(event.getTarget(), event.getEntity());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(StopTracking event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            EntityEvent.STOP_TRACKING.invoker().stopTracking(event.getTarget(), player);
-        }
+        EntityEvent.STOP_TRACKING.invoker().stopTracking(event.getTarget(), event.getEntity());
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
@@ -614,9 +606,7 @@ public class EventHandlerImplCommon {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(PlayerChangedDimensionEvent event) {
-        if (event.getEntity() instanceof ServerPlayer) {
-            PlayerEvent.CHANGE_DIMENSION.invoker().change((ServerPlayer) event.getEntity(), event.getFrom(), event.getTo());
-        }
+        PlayerEvent.CHANGE_DIMENSION.invoker().change(event.getEntity(), event.getFrom(), event.getTo());
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)

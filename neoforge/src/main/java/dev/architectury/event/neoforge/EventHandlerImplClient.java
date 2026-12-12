@@ -72,7 +72,7 @@ public class EventHandlerImplClient {
     }
     
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public static void eventRenderGameOverlayEvent(RenderGuiEvent.Post event) {
+    public static void eventRenderGameOverlayEvent(RenderHudEvent.Post event) {
         ClientGuiEvent.RENDER_HUD.invoker().renderHud(event.getGuiGraphics(), event.getGuiGraphics().deltaTracker());
     }
     
