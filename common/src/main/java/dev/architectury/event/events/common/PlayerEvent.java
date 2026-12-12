@@ -90,11 +90,11 @@ public interface PlayerEvent {
      */
     Event<DropItem> DROP_ITEM = EventFactory.createEventResult();
     /**
-     * @see OpenMenu#open(Player, AbstractContainerMenu)
+     * @see OpenMenu#open(ServerPlayer, AbstractContainerMenu)
      */
     Event<OpenMenu> OPEN_MENU = EventFactory.createLoop();
     /**
-     * @see CloseMenu#close(Player, AbstractContainerMenu)
+     * @see CloseMenu#close(ServerPlayer, AbstractContainerMenu)
      */
     Event<CloseMenu> CLOSE_MENU = EventFactory.createLoop();
     /**
@@ -261,7 +261,7 @@ public interface PlayerEvent {
          * @param player The player opening the menu.
          * @param menu   The menu that is opened.
          */
-        void open(Player player, AbstractContainerMenu menu);
+        void open(ServerPlayer player, AbstractContainerMenu menu);
     }
     
     interface CloseMenu {
@@ -272,7 +272,7 @@ public interface PlayerEvent {
          * @param player The player closing the menu.
          * @param menu   The menu that is closed.
          */
-        void close(Player player, AbstractContainerMenu menu);
+        void close(ServerPlayer player, AbstractContainerMenu menu);
     }
     
     interface FillBucket {

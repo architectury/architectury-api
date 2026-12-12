@@ -22,16 +22,43 @@ package dev.architectury.registry.menu.neoforge;
 import dev.architectury.registry.menu.ExtendedMenuDataProvider;
 import dev.architectury.registry.menu.MenuRegistry.ExtendedMenuDataFactory;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.neoforged.neoforge.common.extensions.IMenuTypeExtension;
+import org.jetbrains.annotations.Nullable;
 
 public class MenuRegistryImpl {
     public static <D> void openExtendedMenu(ServerPlayer player, ExtendedMenuDataProvider<D> provider) {
         StreamCodec<? super RegistryFriendlyByteBuf, D> codec = provider.getExtraDataCodec();
-        player.openMenu(provider, buf -> codec.encode(buf, provider.getExtraData(player)));
+        player.openMenu(new MenuProvider() {
+            @Override
+            public Component getDisplayName() {
+                return provider.getDisplayName();
+            }
+            
+            @Nullable
+            @Override
+            public AbstractContainerMenu createMenu(int containerId, Inventory inventory, Player player) {
+                return provider.createMenu(containerId, inventory, player);
+            }
+            
+            @Override
+            public boolean shouldTriggerClientSideContainerClosingOnOpen() {
+                return provider.shouldTriggerClientSideContainerClosingOnOpen();
+            }
+            
+            @Override
+            public void writeClientSideData(ServerPlayer player, AbstractContainerMenu menu, RegistryFriendlyByteBuf buffer) {
+                provider.writeClientSideData(player, menu, buffer);
+                codec.encode(buffer, provider.getExtraData(player));
+            }
+        });
     }
     
     public static <T extends AbstractContainerMenu, D> MenuType<T> ofExtended(ExtendedMenuDataFactory<T, D> factory, StreamCodec<? super RegistryFriendlyByteBuf, D> codec) {
