@@ -22,6 +22,7 @@ package dev.architectury.mixin.fabric;
 import com.google.common.base.Throwables;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.brigadier.context.ContextChain;
 import dev.architectury.event.events.common.CommandPerformEvent;
 import net.minecraft.commands.CommandSourceStack;
@@ -34,8 +35,8 @@ import org.spongepowered.asm.mixin.injection.At;
 public class MixinCommands {
     @WrapOperation(method = "finishParsing",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/commands/ParseBox$Result;unpack()Lcom/mojang/brigadier/context/ContextChain;"))
-    private static ContextChain<CommandSourceStack> finishParsing(ParseBox.Result command, Operation<ContextChain<CommandSourceStack>> original) {
-        var event = new CommandPerformEvent(command, null);
+    private static ContextChain<CommandSourceStack> finishParsing(ParseBox.Result command, Operation<ContextChain<CommandSourceStack>> original, @Local(argsOnly = true) CommandSourceStack sender) {
+        var event = new CommandPerformEvent(sender, command, null);
         if (CommandPerformEvent.EVENT.invoker().act(event).isPresent()) {
             if (event.getThrowable() != null) {
                 Throwables.throwIfUnchecked(event.getThrowable());
