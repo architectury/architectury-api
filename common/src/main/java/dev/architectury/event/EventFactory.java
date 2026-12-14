@@ -201,8 +201,10 @@ public final class EventFactory {
         private static final Comparator<Listener<?>> BY_PRIORITY = Comparator.comparingInt(it -> it.priority().ordinal());
 
         private final Function<List<T>, T> function;
-        private T invoker = null;
+        private final Object lock = new Object();
+        private volatile T invoker = null;
         private final ArrayList<Listener<T>> listeners;
+        private long revision;
 
         public EventImpl(Function<List<T>, T> function) {
             this.function = function;
@@ -211,10 +213,23 @@ public final class EventFactory {
 
         @Override
         public T invoker() {
-            if (invoker == null) {
-                update();
+            T cached = invoker;
+            if (cached != null) return cached;
+            ArrayList<Listener<T>> snapshot;
+            long snapshotRevision;
+            synchronized (lock) {
+                if (invoker != null) return invoker;
+                snapshot = new ArrayList<>(listeners);
+                snapshotRevision = revision;
             }
-            return invoker;
+            T built = snapshot.size() == 1 ? snapshot.getFirst().listener() : function.apply(sortedListeners(snapshot));
+            synchronized (lock) {
+                if (revision == snapshotRevision) {
+                    if (invoker == null) invoker = built;
+                    return invoker;
+                }
+            }
+            return built;
         }
 
         @Override
@@ -224,17 +239,37 @@ public final class EventFactory {
 
         @Override
         public void register(EventPriority priority, T listener) {
-            listeners.add(new Listener<>(priority, listener));
-            invoker = null;
+            synchronized (lock) {
+                listeners.add(new Listener<>(priority, listener));
+                invalidate();
+            }
         }
 
         @Override
         public void unregister(T listener) {
-            for (int i = 0; i < listeners.size(); i++) {
-                if (Objects.equals(listeners.get(i).listener(), listener)) {
-                    listeners.remove(i);
-                    listeners.trimToSize();
-                    invoker = null;
+            while (true) {
+                ArrayList<Listener<T>> snapshot;
+                long snapshotRevision;
+                synchronized (lock) {
+                    snapshot = new ArrayList<>(listeners);
+                    snapshotRevision = revision;
+                }
+                int index = -1;
+                for (int i = 0; i < snapshot.size(); i++) {
+                    if (Objects.equals(snapshot.get(i).listener(), listener)) {
+                        index = i;
+                        break;
+                    }
+                }
+                // An absent listener can be linearized at the snapshot read.
+                if (index < 0) return;
+                synchronized (lock) {
+                    if (revision != snapshotRevision) continue;
+                    if (index >= 0) {
+                        listeners.remove(index);
+                        listeners.trimToSize();
+                        invalidate();
+                    }
                     return;
                 }
             }
@@ -242,7 +277,11 @@ public final class EventFactory {
 
         @Override
         public boolean isRegistered(T listener) {
-            for (var entry : listeners) {
+            List<Listener<T>> snapshot;
+            synchronized (lock) {
+                snapshot = new ArrayList<>(listeners);
+            }
+            for (var entry : snapshot) {
                 if (Objects.equals(entry.listener(), listener)) {
                     return true;
                 }
@@ -252,21 +291,19 @@ public final class EventFactory {
 
         @Override
         public void clearListeners() {
-            listeners.clear();
-            listeners.trimToSize();
-            invoker = null;
-        }
-
-        public void update() {
-            if (listeners.size() == 1) {
-                invoker = listeners.getFirst().listener();
-            } else {
-                invoker = function.apply(sortedListeners());
+            synchronized (lock) {
+                listeners.clear();
+                listeners.trimToSize();
+                invalidate();
             }
         }
 
-        private List<T> sortedListeners() {
-            ArrayList<Listener<T>> sorted = new ArrayList<>(listeners);
+        private void invalidate() {
+            revision++;
+            invoker = null;
+        }
+
+        private List<T> sortedListeners(ArrayList<Listener<T>> sorted) {
             sorted.sort(BY_PRIORITY);
             List<T> result = new ArrayList<>(sorted.size());
             for (var entry : sorted) {
