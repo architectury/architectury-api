@@ -77,7 +77,7 @@ public class DebugEvents {
                 return EventResult.interruptFalse();
             }
             
-            TestMod.SINK.accept("Server command performed: " + event.getResults().commandString());
+            TestMod.SINK.accept(event.getSender().getTextName() + " performed server command: " + event.getResults().commandString());
             return EventResult.pass();
         });
         CommandRegistrationEvent.EVENT.register((dispatcher, registry, selection) -> {

@@ -153,7 +153,7 @@ public class EventHandlerImplCommon {
     
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void event(CommandEvent event) {
-        CommandPerformEvent performEvent = new CommandPerformEvent(event.getParseResults(), event.getException());
+        CommandPerformEvent performEvent = new CommandPerformEvent(event.getExecutionContext(), event.getParseResults(), event.getException());
         if (CommandPerformEvent.EVENT.invoker().act(performEvent).isFalse()) {
             event.setCanceled(true);
         }

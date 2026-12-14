@@ -22,6 +22,7 @@ package dev.architectury.event.events.common;
 import dev.architectury.event.Event;
 import dev.architectury.event.EventActor;
 import dev.architectury.event.EventFactory;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.ParseBox;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,17 +38,27 @@ import org.jetbrains.annotations.Nullable;
 public class CommandPerformEvent {
     public static final Event<EventActor<CommandPerformEvent>> EVENT = EventFactory.createEventActorLoop();
     
+    private final CommandSourceStack sender;
     private ParseBox.Result results;
     @Nullable
     private Throwable throwable;
     
     /**
+     * @param sender    The source the command is executed as.
      * @param results   The initial used parsed results.
      * @param throwable The initial used throwable.
      */
-    public CommandPerformEvent(ParseBox.Result results, @Nullable Throwable throwable) {
+    public CommandPerformEvent(CommandSourceStack sender, ParseBox.Result results, @Nullable Throwable throwable) {
+        this.sender = sender;
         this.results = results;
         this.throwable = throwable;
+    }
+    
+    /**
+     * @return The source the command is executed as.
+     */
+    public CommandSourceStack getSender() {
+        return sender;
     }
     
     /**
