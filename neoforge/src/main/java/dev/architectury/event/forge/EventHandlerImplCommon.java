@@ -360,7 +360,7 @@ public class EventHandlerImplCommon {
         EventResult result = EntityEvent.LIVING_CHECK_SPAWN.invoker().canSpawn(event.getEntity(), event.getLevel(), event.getX(), event.getY(), event.getZ(), event.getSpawnType(), unwrapSpawner(event.getSpawner()));
         if (result.interruptsFurtherEvaluation()) {
             if (!result.isEmpty()) {
-                event.setSpawnCancelled(result.value());
+                event.setSpawnCancelled(!result.value());
             }
         }
     }
