@@ -21,6 +21,7 @@ package dev.architectury.hooks.level.biome;
 
 import dev.architectury.injectables.annotations.ExpectPlatform;
 import net.minecraft.core.Holder;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntityType;
@@ -336,13 +337,25 @@ public final class BiomeHooks {
         }
         
         @Override
-        public @Nullable Map<MobCategory, WeightedList.Builder<MobSpawnSettings.SpawnerData>> getSpawners() {
-            return null;
+        public Map<MobCategory, WeightedList.Builder<MobSpawnSettings.SpawnerData>> getSpawners() {
+            Map<MobCategory, WeightedList.Builder<MobSpawnSettings.SpawnerData>> spawners = new EnumMap<>(MobCategory.class);
+            for (MobCategory category : MobCategory.values()) {
+                WeightedList.Builder<MobSpawnSettings.SpawnerData> builder = WeightedList.builder();
+                for (Weighted<MobSpawnSettings.SpawnerData> entry : getSpawnerEntries(category)) {
+                    builder.add(entry.value(), entry.weight());
+                }
+                spawners.put(category, builder);
+            }
+            return Collections.unmodifiableMap(spawners);
+        }
+        
+        protected List<Weighted<MobSpawnSettings.SpawnerData>> getSpawnerEntries(MobCategory category) {
+            return settings.getMobsToSpawn(category).unwrap();
         }
 
         @Override
-        public @Nullable Map<EntityType<?>, MobSpawnSettings.MobSpawnCost> getMobSpawnCosts() {
-            return null;
+        public Map<EntityType<?>, MobSpawnSettings.MobSpawnCost> getMobSpawnCosts() {
+            return Collections.unmodifiableMap(settings.allSpawnCosts());
         }
     }
 }
