@@ -32,6 +32,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.random.Weighted;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.biome.Biome;
@@ -188,6 +189,11 @@ public class BiomeModificationsImpl {
         public MutableSpawnProperties(Biome biome, MobSpawnSettingsContext context) {
             super(biome);
             this.context = context;
+        }
+        
+        @Override
+        protected List<Weighted<MobSpawnSettings.SpawnerData>> getSpawnerEntries(MobCategory category) {
+            return context.getMobs(category);
         }
         
         @Override
