@@ -52,7 +52,12 @@ public class ColorHandlerRegistryImpl {
     @SafeVarargs
     public static void registerBlockColors(BlockTintSource blockColor, Supplier<? extends Block>... blocks) {
         Objects.requireNonNull(blockColor, "color is null!");
-        Minecraft.getInstance().getBlockColors().register(List.of(blockColor), unpackBlocks(blocks));
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.getBlockColors() == null) {
+            BLOCK_COLORS.add(Pair.of(blockColor, blocks));
+        } else {
+            minecraft.getBlockColors().register(List.of(blockColor), unpackBlocks(blocks));
+        }
     }
     
     private static Block[] unpackBlocks(Supplier<? extends Block>[] blocks) {
